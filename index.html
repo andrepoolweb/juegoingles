@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Juego de Paul Andre Huarac Yaranga y Nilton Carrasco Ramos</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Nunito',sans-serif;
+  background:#12102a;
+  min-height:100vh;
+  max-height:100vh;
+  overflow:hidden;
+  color:#fff;
+  display:flex;
+  flex-direction:column;
+}
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:
+    radial-gradient(ellipse at 15% 40%,rgba(99,65,180,0.25) 0%,transparent 55%),
+    radial-gradient(ellipse at 85% 70%,rgba(255,90,90,0.15) 0%,transparent 55%),
+    linear-gradient(160deg,#12102a 0%,#1a1640 60%,#0d1535 100%);
+  z-index:0;
+}
+#rope-svg{
+  position:fixed;top:0;left:0;
+  width:100%;height:100%;
+  pointer-events:none;
+  z-index:50;
+}
+header{
+  text-align:center;
+  padding:14px 1rem 4px;
+  position:relative;z-index:2;
+}
+header h1{
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(1.6rem,5vw,2.4rem);
+  background:linear-gradient(90deg,#ffd700,#ff6b6b,#c97fff,#ffd700);
+  background-size:250%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:shimmer 4s linear infinite;
+}
+@keyframes shimmer{0%{background-position:0%}100%{background-position:250%}}
+.sub{color:#777;font-size:0.78rem;margin-top:2px}
+.stats{
+  display:flex;justify-content:center;gap:10px;
+  padding:6px 1rem;
+  position:relative;z-index:2;
+}
+.stat{
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:10px;
+  padding:4px 16px;
+  text-align:center;
+  min-width:70px;
+  backdrop-filter:blur(4px);
+}
+.stat-label{font-size:9px;color:#666;letter-spacing:1px;text-transform:uppercase}
+.stat-val{font-size:1.3rem;font-weight:900;line-height:1.2}
+.msg{
+  text-align:center;
+  font-size:0.88rem;
+  font-weight:700;
+  min-height:24px;
+  padding:0 1rem;
+  transition:color 0.3s;
+  position:relative;z-index:2;
+}
+.round-label{
+  text-align:center;
+  font-family:'Fredoka One',cursive;
+  font-size:0.78rem;
+  color:#555;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  position:relative;z-index:2;
+  margin-bottom:6px;
+}
+#game{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  max-width:680px;
+  width:100%;
+  margin:0 auto;
+  padding:0 1rem 10px;
+  position:relative;z-index:2;
+}
+.columns{
+  flex:1;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:24px;
+}
+.col-side{display:flex;flex-direction:column;gap:0}
+.col-head{
+  text-align:center;
+  font-family:'Fredoka One',cursive;
+  font-size:0.9rem;
+  padding:6px;
+  border-radius:8px;
+  margin-bottom:8px;
+  letter-spacing:1px;
+}
+.col-head.en{background:rgba(255,215,0,0.12);color:#ffd700;border:1px solid rgba(255,215,0,0.25)}
+.col-head.es{background:rgba(255,107,107,0.12);color:#ff8a8a;border:1px solid rgba(255,107,107,0.25)}
+.verb-col{display:flex;flex-direction:column;gap:8px;flex:1}
+.verb-btn{
+  padding:12px 8px;
+  border-radius:13px;
+  border:2px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.05);
+  color:#fff;
+  font-family:'Nunito',sans-serif;
+  font-size:0.95rem;
+  font-weight:700;
+  cursor:grab;
+  transition:border-color 0.2s,background 0.2s,transform 0.15s,box-shadow 0.2s;
+  text-align:center;
+  user-select:none;
+  -webkit-user-select:none;
+  position:relative;
+  backdrop-filter:blur(3px);
+  flex:1;
+  display:flex;align-items:center;justify-content:center;
+}
+.verb-btn-en:hover:not(.matched){
+  border-color:rgba(255,215,0,0.5);
+  background:rgba(255,215,0,0.1);
+}
+.verb-btn-es:hover:not(.matched){
+  border-color:rgba(255,107,107,0.3);
+}
+.verb-btn.dragging{
+  border-color:#ffd700;
+  background:rgba(255,215,0,0.18);
+  transform:scale(1.07);
+  box-shadow:0 0 22px rgba(255,215,0,0.5);
+  cursor:grabbing;
+}
+.verb-btn.matched{
+  border-color:#44d48a;
+  background:rgba(68,212,138,0.18);
+  color:#44d48a;
+  cursor:default;
+  box-shadow:0 0 14px rgba(68,212,138,0.25);
+}
+.verb-btn.hovered-target{
+  border-color:#ff8a8a;
+  background:rgba(255,107,107,0.18);
+  transform:scale(1.05);
+  box-shadow:0 0 16px rgba(255,107,107,0.4);
+}
+.verb-btn.wrong-shake{
+  border-color:#ff4e50!important;
+  background:rgba(255,78,80,0.2)!important;
+  animation:wshake 0.45s ease;
+}
+@keyframes wshake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-7px)}
+  40%{transform:translateX(7px)}
+  60%{transform:translateX(-4px)}
+  80%{transform:translateX(4px)}
+}
+/* Win overlay */
+#winOverlay{
+  display:none;
+  position:fixed;inset:0;z-index:200;
+  background:rgba(8,6,28,0.9);
+  align-items:center;justify-content:center;flex-direction:column;gap:14px;
+  text-align:center;
+  backdrop-filter:blur(12px);
+}
+#winOverlay.show{display:flex;animation:popIn 0.5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{from{opacity:0;transform:scale(0.75)}to{opacity:1;transform:scale(1)}}
+#winOverlay h2{
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(2rem,8vw,3.5rem);
+  background:linear-gradient(90deg,#ffd700,#ff6b6b,#a78fff,#44d48a,#ffd700);
+  background-size:300%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:shimmer 2s linear infinite;
+}
+#winOverlay p{color:#aaa;font-size:0.95rem;max-width:300px}
+.btn-next{
+  padding:12px 30px;
+  font-family:'Fredoka One',cursive;
+  font-size:1.05rem;letter-spacing:1px;
+  border:none;border-radius:50px;cursor:pointer;
+  background:linear-gradient(135deg,#ffd700,#ff6b6b);
+  color:#12102a;
+  transition:transform 0.15s,box-shadow 0.15s;
+  margin-top:4px;
+}
+.btn-next:hover{transform:scale(1.07);box-shadow:0 6px 22px rgba(255,215,0,0.4)}
+.confetti-c{position:fixed;pointer-events:none;z-index:300;border-radius:2px}
+@keyframes cfall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(750deg);opacity:0}}
+
+/* Dots decoration */
+.dots{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,0.04) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+</style>
+</head>
+<body>
+
+<div class="dots"></div>
+<svg id="rope-svg"></svg>
+
+<div id="winOverlay">
+  <div style="font-size:3.5rem">🎉</div>
+  <h2 id="winTitle">¡Ronda lista!</h2>
+  <p id="winSub"></p>
+  <button class="btn-next" id="nextBtn">Siguiente ronda 🚀</button>
+</div>
+
+<header>
+  <h1>🪢 Paul Andre Huarac Yaranga<br>&amp; Nilton Carrasco Ramos</h1>
+  <p class="sub">Jala la soga desde un verbo inglés hasta su traducción</p>
+</header>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-label">Ronda</div>
+    <div class="stat-val" id="statRound" style="color:#a78fff">1</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Aciertos</div>
+    <div class="stat-val" id="statScore" style="color:#44d48a">0</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Errores</div>
+    <div class="stat-val" id="statErrors" style="color:#ff8a8a">0</div>
+  </div>
+</div>
+
+<div class="msg" id="msg">🪢 Arrastra desde un verbo en inglés</div>
+<div class="round-label" id="roundLabel">Ronda 1 · 0 / 5</div>
+
+<div id="game">
+  <div class="columns">
+    <div class="col-side">
+      <div class="col-head en">🇺🇸 English</div>
+      <div class="verb-col" id="col-en"></div>
+    </div>
+    <div class="col-side">
+      <div class="col-head es">🇵🇪 Español</div>
+      <div class="verb-col" id="col-es"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALL=[
+  {en:'Run',es:'Correr'},{en:'Eat',es:'Comer'},{en:'Sleep',es:'Dormir'},
+  {en:'Write',es:'Escribir'},{en:'Read',es:'Leer'},{en:'Jump',es:'Saltar'},
+  {en:'Speak',es:'Hablar'},{en:'Listen',es:'Escuchar'},{en:'Think',es:'Pensar'},
+  {en:'Play',es:'Jugar'},{en:'Dance',es:'Bailar'},{en:'Sing',es:'Cantar'},
+  {en:'Swim',es:'Nadar'},{en:'Drive',es:'Manejar'},{en:'Cook',es:'Cocinar'},
+  {en:'Laugh',es:'Reír'},{en:'Cry',es:'Llorar'},{en:'Work',es:'Trabajar'},
+  {en:'Study',es:'Estudiar'},{en:'Travel',es:'Viajar'},{en:'Buy',es:'Comprar'},
+  {en:'Sell',es:'Vender'},{en:'Help',es:'Ayudar'},{en:'Love',es:'Amar'},
+  {en:'Teach',es:'Enseñar'},{en:'Learn',es:'Aprender'},{en:'Ask',es:'Preguntar'},
+  {en:'Answer',es:'Responder'},{en:'Walk',es:'Caminar'},{en:'Fly',es:'Volar'}
+];
+
+let round=1,totalScore=0,totalErrors=0,matched=0;
+let dragging=false,dragEl=null,dragPair=null;
+let tempPaths=null,hoveredEs=null;
+let used=new Set();
+const svg=document.getElementById('rope-svg');
+
+const shuffle=a=>[...a].sort(()=>Math.random()-0.5);
+
+function center(el){
+  const r=el.getBoundingClientRect();
+  return{x:r.left+r.width/2,y:r.top+r.height/2};
+}
+
+function ropeD(x1,y1,x2,y2){
+  const mx=(x1+x2)/2;
+  const dist=Math.hypot(x2-x1,y2-y1);
+  const sag=Math.min(dist*0.28,70);
+  const cy=(y1+y2)/2+sag;
+  return`M${x1},${y1} Q${mx},${cy} ${x2},${y2}`;
+}
+
+function mkPath(sw,stroke,dash=''){
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('stroke',stroke);
+  p.setAttribute('stroke-width',sw);
+  p.setAttribute('fill','none');
+  p.setAttribute('stroke-linecap','round');
+  if(dash)p.setAttribute('stroke-dasharray',dash);
+  svg.appendChild(p);
+  return p;
+}
+function mkCirc(r,fill){
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('r',r);c.setAttribute('fill',fill);
+  svg.appendChild(c);return c;
+}
+function setCirc(c,x,y){c.setAttribute('cx',x);c.setAttribute('cy',y);}
+
+function makePaths(col){
+  const glow=mkPath(14,col==='gold'?'rgba(232,195,80,0.22)':'rgba(68,212,138,0.22)');
+  const body=mkPath(6,col==='gold'?'#c8a830':'#2db870');
+  const tex =mkPath(4,col==='gold'?'#e8c84a':'#44d48a','6 9');
+  const hl  =mkPath(1.5,col==='gold'?'rgba(255,240,160,0.55)':'rgba(180,255,210,0.55)','4 12');
+  const k1=mkCirc(6,col==='gold'?'#e8c84a':'#44d48a');
+  const k2=mkCirc(6,col==='gold'?'#e8c84a':'#44d48a');
+  return{glow,body,tex,hl,k1,k2};
+}
+function updPaths(ps,x1,y1,x2,y2){
+  const d=ropeD(x1,y1,x2,y2);
+  [ps.glow,ps.body,ps.tex,ps.hl].forEach(p=>p.setAttribute('d',d));
+  setCirc(ps.k1,x1,y1);setCirc(ps.k2,x2,y2);
+}
+function delPaths(ps){
+  if(!ps)return;
+  [ps.glow,ps.body,ps.tex,ps.hl,ps.k1,ps.k2].forEach(e=>e&&e.remove());
+}
+
+function setMsg(t,c='#ffd700'){
+  const el=document.getElementById('msg');el.textContent=t;el.style.color=c;
+}
+function updateUI(){
+  document.getElementById('statRound').textContent=round;
+  document.getElementById('statScore').textContent=totalScore;
+  document.getElementById('statErrors').textContent=totalErrors;
+  document.getElementById('roundLabel').textContent=`Ronda ${round} · ${matched} / 5`;
+}
+
+function getCoords(e){
+  if(e.touches)return{x:e.touches[0].clientX,y:e.touches[0].clientY};
+  return{x:e.clientX,y:e.clientY};
+}
+
+function onMove(e){
+  if(!dragging||!tempPaths||!dragEl)return;
+  e.preventDefault();
+  const{x,y}=getCoords(e);
+  const s=center(dragEl);
+  updPaths(tempPaths,s.x,s.y,x,y);
+
+  const all=document.querySelectorAll('.verb-btn-es:not(.matched)');
+  let hit=null;
+  for(const el of all){
+    const r=el.getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){hit=el;break;}
+  }
+  if(hoveredEs&&hoveredEs!==hit)hoveredEs.classList.remove('hovered-target');
+  if(hit)hit.classList.add('hovered-target');
+  hoveredEs=hit;
+}
+
+function onUp(e){
+  if(!dragging)return;
+  dragging=false;
+  if(hoveredEs)hoveredEs.classList.remove('hovered-target');
+  const target=hoveredEs;
+  hoveredEs=null;
+  delPaths(tempPaths);tempPaths=null;
+  if(!dragEl)return;
+  dragEl.classList.remove('dragging');
+  const srcEl=dragEl,srcPair=dragPair;
+  dragEl=null;dragPair=null;
+
+  if(!target){
+    setMsg('🪢 Arrastra hasta el verbo en español','#ffd700');
+    return;
+  }
+  const tPair=target._pair;
+  if(tPair.es===srcPair.es){
+    // ✅ Correct
+    const s=center(srcEl),t=center(target);
+    const ps=makePaths('green');
+    updPaths(ps,s.x,s.y,t.x,t.y);
+    srcEl.classList.add('matched');srcEl.textContent=srcEl.textContent+' ✔';
+    target.classList.add('matched');target.textContent=target.textContent+' ✔';
+    matched++;totalScore++;
+    setMsg(`✅ ¡Perfecto! "${srcPair.en}" = "${tPair.es}"`, '#44d48a');
+    updateUI();
+    if(matched===5)setTimeout(showWin,700);
+  } else {
+    // ❌ Wrong
+    totalErrors++;
+    setMsg(`❌ "${srcPair.en}" no es "${tPair.es}" — intenta otra vez`,'#ff4e50');
+    [srcEl,target].forEach(el=>{
+      el.classList.add('wrong-shake');
+      setTimeout(()=>el.classList.remove('wrong-shake'),450);
+    });
+    updateUI();
+  }
+}
+
+function onDown(el,pair,e){
+  if(el.classList.contains('matched'))return;
+  e.preventDefault();
+  dragging=true;dragEl=el;dragPair=pair;
+  el.classList.add('dragging');
+  const s=center(el);
+  tempPaths=makePaths('gold');
+  updPaths(tempPaths,s.x,s.y,s.x,s.y);
+  setMsg(`🪢 Jalando "${pair.en}"… suéltalo en su traducción`,'#ffd700');
+}
+
+document.addEventListener('mousemove',onMove,{passive:false});
+document.addEventListener('mouseup',onUp);
+document.addEventListener('touchmove',onMove,{passive:false});
+document.addEventListener('touchend',e=>{
+  if(!dragging)return;
+  if(hoveredEs)hoveredEs.classList.remove('hovered-target');
+  const target=hoveredEs;hoveredEs=null;
+  delPaths(tempPaths);tempPaths=null;
+  dragging=false;
+  if(!dragEl)return;
+  dragEl.classList.remove('dragging');
+  const srcEl=dragEl,srcPair=dragPair;
+  dragEl=null;dragPair=null;
+  const t=e.changedTouches[0];
+  const all=document.querySelectorAll('.verb-btn-es:not(.matched)');
+  let hit=null;
+  for(const el of all){
+    const r=el.getBoundingClientRect();
+    if(t.clientX>=r.left&&t.clientX<=r.right&&t.clientY>=r.top&&t.clientY<=r.bottom){hit=el;break;}
+  }
+  if(!hit){setMsg('🪢 Arrastra hasta el verbo en español','#ffd700');return;}
+  const tPair=hit._pair;
+  if(tPair.es===srcPair.es){
+    const s=center(srcEl),t2=center(hit);
+    const ps=makePaths('green');updPaths(ps,s.x,s.y,t2.x,t2.y);
+    srcEl.classList.add('matched');srcEl.textContent=srcEl.textContent+' ✔';
+    hit.classList.add('matched');hit.textContent=hit.textContent+' ✔';
+    matched++;totalScore++;
+    setMsg(`✅ ¡Perfecto! "${srcPair.en}" = "${tPair.es}"`, '#44d48a');
+    updateUI();
+    if(matched===5)setTimeout(showWin,700);
+  } else {
+    totalErrors++;
+    setMsg(`❌ Incorrecto — intenta de nuevo`,'#ff4e50');
+    [srcEl,hit].forEach(el=>{el.classList.add('wrong-shake');setTimeout(()=>el.classList.remove('wrong-shake'),450);});
+    updateUI();
+  }
+});
+
+function spawnConfetti(){
+  const cc=['#ffd700','#ff6b6b','#a78fff','#44d48a','#4facfe','#ff9f43'];
+  for(let i=0;i<70;i++){
+    const c=document.createElement('div');
+    c.className='confetti-c';
+    const sz=7+Math.random()*9;
+    c.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}vw;top:-12px;background:${cc[Math.floor(Math.random()*cc.length)]};border-radius:${Math.random()>0.5?'50%':'2px'};animation:cfall ${1.4+Math.random()*2}s ease-in ${Math.random()*0.6}s forwards;transform:rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),3800);
+  }
+}
+
+function showWin(){
+  spawnConfetti();
+  document.getElementById('winTitle').textContent = round%3===0?'¡Eres un crack! 🔥':'¡Ronda completada! 🎯';
+  document.getElementById('winSub').textContent=`Total: ${totalScore} aciertos · ${totalErrors} error${totalErrors!==1?'es':''}`;
+  document.getElementById('winOverlay').classList.add('show');
+}
+
+document.getElementById('nextBtn').addEventListener('click',()=>{
+  document.getElementById('winOverlay').classList.remove('show');
+  svg.innerHTML='';
+  round++;matched=0;
+  build();
+});
+
+function build(){
+  if(used.size>=ALL.length-5)used.clear();
+  const avail=ALL.filter(v=>!used.has(v.en));
+  const pairs=shuffle(avail).slice(0,5);
+  pairs.forEach(v=>used.add(v.en));
+  const enOrd=shuffle(pairs),esOrd=shuffle(pairs);
+
+  const colEN=document.getElementById('col-en');
+  const colES=document.getElementById('col-es');
+  colEN.innerHTML='';colES.innerHTML='';
+
+  enOrd.forEach(p=>{
+    const b=document.createElement('button');
+    b.className='verb-btn verb-btn-en';
+    b.textContent=p.en;b._pair=p;
+    b.addEventListener('mousedown',e=>onDown(b,p,e));
+    b.addEventListener('touchstart',e=>onDown(b,p,e),{passive:false});
+    colEN.appendChild(b);
+  });
+  esOrd.forEach(p=>{
+    const b=document.createElement('button');
+    b.className='verb-btn verb-btn-es';
+    b.textContent=p.es;b._pair=p;
+    colES.appendChild(b);
+  });
+  updateUI();
+  setMsg('🪢 Arrastra la soga desde un verbo en inglés','#ffd700');
+}
+
+build();
+</script>
+</body>
+</html>
